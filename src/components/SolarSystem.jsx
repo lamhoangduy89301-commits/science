@@ -4,93 +4,102 @@ import { Stars, OrbitControls } from '@react-three/drei'
 import Sun from './Sun'
 import Planet from './Planet'
 
-// Kích thước tương đối theo bán kính thật (đã scale để dễ quan sát)
-// và khoảng cách tăng dần để quỹ đạo không chồng chéo.
+// Kích thước & khoảng cách đã tăng lên để tạo cảm giác hoành tráng hơn,
+// đặc biệt là các hành tinh khí khổng lồ (Mộc, Thổ). Khoảng cách quỹ đạo
+// giãn rộng, nhất là quãng giữa Hỏa tinh và Mộc tinh để tránh chen chúc.
 const planetsData = [
   {
     name: 'Thủy',
-    size: 0.383,
-    distance: 15,
+    size: 0.6,
+    distance: 20,
     speed: 0.004,
     color: '#8C7853',
     type: 'Hành tinh đá',
   },
   {
     name: 'Kim',
-    size: 0.949,
-    distance: 22,
-    speed: 0.0032,
+    size: 1.1,
+    distance: 30,
+    speed: 0.003,
     color: '#FFC649',
     type: 'Hành tinh đá',
   },
   {
     name: 'Trái Đất',
-    size: 1,
-    distance: 29,
-    speed: 0.0027,
+    size: 1.2,
+    distance: 40,
+    speed: 0.0025,
     color: '#4B8BBE',
     type: 'Hành tinh đá',
+    moons: [
+      { name: 'Mặt Trăng', size: 0.32, distance: 2.6, speed: 0.018, color: '#C9C9C9' },
+    ],
   },
   {
     name: 'Hỏa',
-    size: 0.532,
-    distance: 36,
-    speed: 0.0022,
+    size: 0.9,
+    distance: 52,
+    speed: 0.002,
     color: '#CD5C5C',
     type: 'Hành tinh đá',
   },
   {
     name: 'Mộc',
-    size: 3.2,
-    distance: 50,
-    speed: 0.0013,
+    size: 6.5,
+    distance: 80,
+    speed: 0.0011,
     color: '#E0A96D',
     type: 'Hành tinh khí khổng lồ',
+    moons: [
+      { name: 'Europa', size: 0.35, distance: 9, speed: 0.012, color: '#D9C9A3' },
+      { name: 'Ganymede', size: 0.55, distance: 12, speed: 0.008, color: '#A67C52' },
+    ],
   },
   {
     name: 'Thổ',
-    size: 2.7,
-    distance: 66,
-    speed: 0.0009,
+    size: 5.5,
+    distance: 105,
+    speed: 0.0008,
     color: '#F4D59C',
     type: 'Hành tinh khí khổng lồ',
     hasRing: true,
   },
   {
     name: 'Thiên Vương',
-    size: 1.8,
-    distance: 80,
-    speed: 0.0006,
+    size: 3.2,
+    distance: 130,
+    speed: 0.0005,
     color: '#AFDBF5',
     type: 'Hành tinh băng khổng lồ',
   },
   {
     name: 'Hải Vương',
-    size: 1.75,
-    distance: 94,
-    speed: 0.0005,
+    size: 3.0,
+    distance: 155,
+    speed: 0.0004,
     color: '#5B7FE0',
     type: 'Hành tinh băng khổng lồ',
   },
 ]
 
-export default function SolarSystem({ onPlanetClick, selectedPlanet }) {
+export default function SolarSystem({ onPlanetClick, selectedPlanet, timeSpeed = 1 }) {
   return (
     <Canvas
+      shadows
       camera={{
-        position: [0, 75, 115],
+        position: [0, 110, 190],
         fov: 55,
         near: 0.1,
-        far: 3000,
+        far: 5000,
       }}
       style={{ width: '100%', height: '100%' }}
       onPointerMissed={() => onPlanetClick(null)}
     >
       {/* Lighting */}
-      <ambientLight intensity={0.2} />
+      <ambientLight intensity={0.12} />
 
       {/* Stars Background */}
-      <Stars radius={400} depth={80} count={6000} factor={7} saturation={1} fade />
+      <Stars radius={600} depth={100} count={7000} factor={7} saturation={1} fade />
 
       <Suspense fallback={null}>
         {/* Solar System */}
@@ -101,6 +110,7 @@ export default function SolarSystem({ onPlanetClick, selectedPlanet }) {
           <Planet
             key={planet.name}
             {...planet}
+            timeSpeed={timeSpeed}
             isSelected={selectedPlanet?.name === planet.name}
             onClick={() => onPlanetClick(planet)}
           />
@@ -113,8 +123,8 @@ export default function SolarSystem({ onPlanetClick, selectedPlanet }) {
         dampingFactor={0.05}
         enableZoom
         autoRotate={false}
-        minDistance={20}
-        maxDistance={450}
+        minDistance={25}
+        maxDistance={700}
       />
     </Canvas>
   )

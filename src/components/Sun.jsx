@@ -14,7 +14,7 @@ export default function Sun() {
     <group>
       {/* Sun Mesh */}
       <mesh ref={sunRef} position={[0, 0, 0]}>
-        <sphereGeometry args={[3, 32, 32]} />
+        <sphereGeometry args={[5, 48, 48]} />
         <meshStandardMaterial
           emissive="#FDB813"
           emissiveIntensity={1.2}
@@ -24,12 +24,22 @@ export default function Sun() {
         />
       </mesh>
 
-      {/* Sun Light */}
-      <pointLight position={[0, 0, 0]} intensity={2} color="#FDB813" distance={1000} decay={2} />
+      {/* Sun Light - nguồn sáng duy nhất, đổ bóng lên các hành tinh khác */}
+      <pointLight
+        position={[0, 0, 0]}
+        intensity={3}
+        color="#FDB813"
+        distance={2000}
+        decay={2}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-near={1}
+        shadow-camera-far={400}
+      />
 
       {/* Sun Glow (optional visual enhancement) */}
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[3.5, 32, 32]} />
+        <sphereGeometry args={[5.8, 32, 32]} />
         <meshBasicMaterial color="#FDB813" transparent opacity={0.1} />
       </mesh>
     </group>

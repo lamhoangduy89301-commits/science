@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
+import Moon from './Moon'
 
 export default function Planet({
   name,
@@ -10,6 +11,8 @@ export default function Planet({
   color,
   type,
   hasRing,
+  moons = [],
+  timeSpeed = 1,
   onClick,
   isSelected,
 }) {
@@ -21,11 +24,12 @@ export default function Planet({
     if (groupRef.current) {
       // Quỹ đạo nằm trên mặt phẳng XZ (x = cos, z = sin)
       // nên phải xoay quanh trục Y, không phải trục Z
-      groupRef.current.rotation.y += speed
+      // Nhân thêm timeSpeed để điều khiển tốc độ thời gian toàn hệ
+      groupRef.current.rotation.y += speed * timeSpeed
     }
     if (planetRef.current) {
       // Hành tinh tự quay quanh trục của chính nó
-      planetRef.current.rotation.y += 0.01
+      planetRef.current.rotation.y += 0.01 * timeSpeed
     }
   })
 
@@ -43,8 +47,6 @@ export default function Planet({
   }, [distance])
 
   // Đường thẳng nối từ tâm Mặt Trời [0,0,0] đến vị trí hành tinh [distance,0,0]
-  // Vì nằm trong cùng group đang xoay quanh trục Y, đường này sẽ tự động
-  // "bám" theo hành tinh mỗi khi quỹ đạo quay.
   const radiusLinePositions = useMemo(
     () => new Float32Array([0, 0, 0, distance, 0, 0]),
     [distance]
@@ -107,6 +109,8 @@ export default function Planet({
         {/* Planet */}
         <mesh
           ref={planetRef}
+          castShadow
+          receiveShadow
           onClick={handleClick}
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}
@@ -114,20 +118,20 @@ export default function Planet({
           onPointerUp={(e) => e.stopPropagation()}
           scale={hovered || isSelected ? 1.15 : 1}
         >
-          <sphereGeometry args={[size, 32, 32]} />
+          <sphereGeometry args={[size, 48, 48]} />
           <meshStandardMaterial
             color={color}
             roughness={0.7}
-            metalness={0.3}
+            metalness={0.1}
             emissive={isSelected ? '#22d3ee' : hovered ? color : '#000000'}
             emissiveIntensity={isSelected ? 0.5 : hovered ? 0.3 : 0}
           />
         </mesh>
 
-        {/* Vành đai (Thổ tinh, Thiên Vương tinh...) */}
+        {/* Vành đai (Thổ tinh...) */}
         {hasRing && (
-          <mesh rotation={[Math.PI / 2.3, 0, 0]}>
-            <ringGeometry args={[size * 1.4, size * 2.2, 64]} />
+          <mesh rotation={[Math.PI / 2.3, 0, 0]} castShadow receiveShadow>
+            <ringGeometry args={[size * 1.4, size * 2.3, 64]} />
             <meshBasicMaterial color="#d4c095" transparent opacity={0.6} side={2} />
           </mesh>
         )}
@@ -142,12 +146,18 @@ export default function Planet({
 
         {/* Tooltip tên hành tinh khi hover */}
         {hovered && (
-          <Html position={[0, size + 1.3, 0]} center style={{ pointerEvents: 'none' }}>
+          <Html position={[0, size + 1.5, 0]} center style={{ pointerEvents: 'none' }}>
             <div className="px-2 py-1 rounded-md bg-black/75 text-cyan-300 text-xs font-semibold whitespace-nowrap border border-cyan-400/40 shadow-lg shadow-cyan-500/20">
               {name}
             </div>
           </Html>
         )}
+
+        {/* Mặt Trăng (nếu có) - là con của group hành tinh nên tự động
+            bám theo hành tinh mẹ, đồng thời có quỹ đạo quay riêng */}
+        {moons.map((moon) => (
+          <Moon key={moon.name} {...moon} timeSpeed={timeSpeed} />
+        ))}
       </group>
     </group>
   )
