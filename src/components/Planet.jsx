@@ -14,8 +14,11 @@ export default function Planet({
   moons = [],
   timeSpeed = 1,
   onClick,
-  isSelected,
+  onMoonClick,
+  selectedName,
 }) {
+  const isSelected = selectedName === name
+
   const planetRef = useRef()
   const groupRef = useRef()
   const [hovered, setHovered] = useState(false)
@@ -154,9 +157,16 @@ export default function Planet({
         )}
 
         {/* Mặt Trăng (nếu có) - là con của group hành tinh nên tự động
-            bám theo hành tinh mẹ, đồng thời có quỹ đạo quay riêng */}
+            bám theo hành tinh mẹ, có quỹ đạo quay riêng, đồng thời tự có
+            hover tooltip + có thể click để xem Sự thật thú vị riêng */}
         {moons.map((moon) => (
-          <Moon key={moon.name} {...moon} timeSpeed={timeSpeed} />
+          <Moon
+            key={moon.name}
+            {...moon}
+            timeSpeed={timeSpeed}
+            isSelected={selectedName === moon.name}
+            onClick={() => onMoonClick?.(moon)}
+          />
         ))}
       </group>
     </group>
