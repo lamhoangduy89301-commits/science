@@ -1,7 +1,18 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { Html } from '@react-three/drei'
 
-export default function Planet({ name, size, distance, speed, color, type, onClick, isSelected }) {
+export default function Planet({
+  name,
+  size,
+  distance,
+  speed,
+  color,
+  type,
+  hasRing,
+  onClick,
+  isSelected,
+}) {
   const planetRef = useRef()
   const groupRef = useRef()
   const [hovered, setHovered] = useState(false)
@@ -17,6 +28,27 @@ export default function Planet({ name, size, distance, speed, color, type, onCli
       planetRef.current.rotation.y += 0.01
     }
   })
+
+  // Đường quỹ đạo (hình tròn) quanh Mặt Trời
+  const orbitPositions = useMemo(() => {
+    const segments = 128
+    const positions = new Float32Array(segments * 3)
+    for (let i = 0; i < segments; i++) {
+      const angle = (i / segments) * Math.PI * 2
+      positions[i * 3] = Math.cos(angle) * distance
+      positions[i * 3 + 1] = 0
+      positions[i * 3 + 2] = Math.sin(angle) * distance
+    }
+    return positions
+  }, [distance])
+
+  // Đường thẳng nối từ tâm Mặt Trời [0,0,0] đến vị trí hành tinh [distance,0,0]
+  // Vì nằm trong cùng group đang xoay quanh trục Y, đường này sẽ tự động
+  // "bám" theo hành tinh mỗi khi quỹ đạo quay.
+  const radiusLinePositions = useMemo(
+    () => new Float32Array([0, 0, 0, distance, 0, 0]),
+    [distance]
+  )
 
   const handleClick = (e) => {
     e.stopPropagation()
@@ -42,18 +74,8 @@ export default function Planet({ name, size, distance, speed, color, type, onCli
         <bufferGeometry>
           <bufferAttribute
             attach="attributes-position"
-            count={64}
-            array={new Float32Array(
-              Array.from({ length: 64 }, (_, i) => {
-                const angle = (i / 64) * Math.PI * 2
-                return Math.cos(angle) * distance
-              }).concat(Array.from({ length: 64 }, (_, i) => 0)).concat(
-                Array.from({ length: 64 }, (_, i) => {
-                  const angle = (i / 64) * Math.PI * 2
-                  return Math.sin(angle) * distance
-                })
-              )
-            )}
+            count={orbitPositions.length / 3}
+            array={orbitPositions}
             itemSize={3}
           />
         </bufferGeometry>
@@ -64,34 +86,69 @@ export default function Planet({ name, size, distance, speed, color, type, onCli
         />
       </line>
 
-      {/* Planet */}
-      <mesh
-        ref={planetRef}
-        position={[distance, 0, 0]}
-        onClick={handleClick}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-        scale={hovered || isSelected ? 1.15 : 1}
-      >
-        <sphereGeometry args={[size, 32, 32]} />
-        <meshStandardMaterial
-          color={color}
-          roughness={0.7}
-          metalness={0.3}
-          emissive={isSelected ? '#22d3ee' : hovered ? color : '#000000'}
-          emissiveIntensity={isSelected ? 0.5 : hovered ? 0.3 : 0}
+      {/* Đường nối tâm Mặt Trời -> hành tinh */}
+      <line>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            count={2}
+            array={radiusLinePositions}
+            itemSize={3}
+          />
+        </bufferGeometry>
+        <lineBasicMaterial
+          color={isSelected ? '#22d3ee' : '#8899aa'}
+          transparent
+          opacity={isSelected ? 0.55 : hovered ? 0.4 : 0.18}
         />
-      </mesh>
+      </line>
 
-      {/* Vòng highlight khi được chọn */}
-      {isSelected && (
-        <mesh position={[distance, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[size * 1.6, size * 1.8, 32]} />
-          <meshBasicMaterial color="#22d3ee" transparent opacity={0.7} side={2} />
+      <group position={[distance, 0, 0]}>
+        {/* Planet */}
+        <mesh
+          ref={planetRef}
+          onClick={handleClick}
+          onPointerOver={handlePointerOver}
+          onPointerOut={handlePointerOut}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          scale={hovered || isSelected ? 1.15 : 1}
+        >
+          <sphereGeometry args={[size, 32, 32]} />
+          <meshStandardMaterial
+            color={color}
+            roughness={0.7}
+            metalness={0.3}
+            emissive={isSelected ? '#22d3ee' : hovered ? color : '#000000'}
+            emissiveIntensity={isSelected ? 0.5 : hovered ? 0.3 : 0}
+          />
         </mesh>
-      )}
+
+        {/* Vành đai (Thổ tinh, Thiên Vương tinh...) */}
+        {hasRing && (
+          <mesh rotation={[Math.PI / 2.3, 0, 0]}>
+            <ringGeometry args={[size * 1.4, size * 2.2, 64]} />
+            <meshBasicMaterial color="#d4c095" transparent opacity={0.6} side={2} />
+          </mesh>
+        )}
+
+        {/* Vòng highlight khi được chọn */}
+        {isSelected && (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[size * 1.6, size * 1.8, 32]} />
+            <meshBasicMaterial color="#22d3ee" transparent opacity={0.7} side={2} />
+          </mesh>
+        )}
+
+        {/* Tooltip tên hành tinh khi hover */}
+        {hovered && (
+          <Html position={[0, size + 1.3, 0]} center style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-1 rounded-md bg-black/75 text-cyan-300 text-xs font-semibold whitespace-nowrap border border-cyan-400/40 shadow-lg shadow-cyan-500/20">
+              {name}
+            </div>
+          </Html>
+        )}
+      </group>
     </group>
   )
 }
